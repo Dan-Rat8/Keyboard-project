@@ -1,0 +1,29 @@
+# KiCAD backup files
+*.bak
+*.bck
+*-bak
+*-backup
+*.kicad_pcb-bak
+*.kicad_sch-bak
+*.kicad_prl
+
+# Auto-saved files
+_autosave-*
+\#auto_saved_files\#
+
+# Gerber output folders (optional - some prefer to track these)
+*-gerbers/
+gerber/
+
+# BOM and position files (regenerable)
+*.csv
+*.tsv
+*.xml
+
+# Lock files
+*.lck
+*.lock
+
+# OS files
+.DS_Store
+Thumbs.db
