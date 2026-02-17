@@ -626,13 +626,18 @@
       {
         "filename": "Keyboard-Project.kicad_sch",
         "name": "Keyboard-Project",
-        "uuid": "00000000-0000-0000-0000-000000000000"
+        "uuid": "8300f2c2-bec1-4089-9bdb-74e03d6a6fa4"
       }
     ],
-    "used_designators": "",
+    "used_designators": "S1",
     "variants": []
   },
-  "sheets": [],
+  "sheets": [
+    [
+      "8300f2c2-bec1-4089-9bdb-74e03d6a6fa4",
+      "Keyboard-Project"
+    ]
+  ],
   "text_variables": {},
   "tuning_profiles": {
     "meta": {
