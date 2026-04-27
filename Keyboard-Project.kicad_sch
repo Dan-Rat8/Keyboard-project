@@ -1,5 +1,5 @@
 (kicad_sch
-	(version 20260101)
+	(version 20260306)
 	(generator "eeschema")
 	(generator_version "10.0")
 	(uuid "8300f2c2-bec1-4089-9bdb-74e03d6a6fa4")
@@ -269,7 +269,7 @@
 			(uuid "14002e53-6667-4014-b389-1adc92df0c59")
 		)
 		(instances
-			(project ""
+			(project "Keyboard-Project"
 				(path "/8300f2c2-bec1-4089-9bdb-74e03d6a6fa4"
 					(reference "S1")
 					(unit 1)

@@ -1,0 +1,347 @@
+# Modular Keyboard System Design (nRF + CAN/RS-485 Architecture)
+
+## 1. Overview
+
+This document outlines the recommended architecture for a modular, hot-pluggable keyboard system. The system consists of a central “master” keyboard unit and multiple detachable modules (e.g., numpad, trackball, trackpad, etc.) connected via magnetic connectors.
+
+Key goals:
+
+* Hot-pluggable modules
+* Low latency input handling
+* USB and optional Bluetooth connectivity
+* Scalable and robust communication between modules
+
+---
+
+## 2. System Architecture
+
+### 2.1 High-Level Design
+
+The system follows a **centralized architecture**:
+
+* **Master Device (Keyboard Base)**
+
+  * Aggregates all input
+  * Acts as USB and/or Bluetooth HID device
+  * Manages communication with modules
+
+* **Modules (Peripherals)**
+
+  * Each module has its own MCU
+  * Handles local input processing
+  * Sends events to the master
+
+This avoids the complexity of multi-master systems and ensures deterministic behavior.
+
+---
+
+### 2.2 Communication Model
+
+The system is **event-driven**, not state-driven.
+
+Modules send:
+
+* Key press/release events
+* Motion deltas (e.g., trackball)
+* Encoder changes
+
+This minimizes bandwidth and reduces latency.
+
+---
+
+## 3. Microcontroller Selection
+
+### 3.1 Recommended MCU: nRF52840
+
+The nRF52840 is the preferred choice for the master controller due to:
+
+* Native USB device support (HID capable)
+* Integrated Bluetooth Low Energy (BLE)
+* Good RAM/Flash balance (256 KB RAM / 1 MB Flash)
+* Strong ecosystem (ZMK, Zephyr RTOS)
+* Designed for low-power wireless devices
+
+---
+
+### 3.2 Alternative: nRF5340
+
+Use if:
+
+* More processing headroom is required
+* You want a dual-core architecture (application + network core)
+
+---
+
+### 3.3 Why nRF over STM32
+
+Advantages:
+
+* BLE stack is mature and easy to use
+* USB + BLE coexistence is well supported
+* Large keyboard firmware ecosystem (e.g., ZMK)
+
+Tradeoffs:
+
+* No native CAN peripheral
+* Slightly less general-purpose flexibility
+
+---
+
+## 4. Development Boards
+
+### 4.1 Master Device
+
+**Recommended:**
+
+* nice!nano v2.0
+
+  * Pro Micro footprint
+  * Built for keyboard projects
+  * Integrated battery support
+
+**Alternative:**
+
+* Adafruit Feather nRF52840 Express
+
+  * Better documentation and prototyping flexibility
+
+---
+
+### 4.2 Modules
+
+**Recommended:**
+
+* Seeed Studio XIAO nRF52840
+
+  * Small form factor
+  * Low cost
+  * Suitable for embedding into modules
+
+---
+
+### 4.3 Debugging
+
+**Recommended:**
+
+* Nordic nRF52840 DK
+
+  * Built-in debugger (Segger J-Link)
+  * Full pin access
+
+---
+
+## 5. Communication Bus Options
+
+### 5.1 CAN Bus (Recommended for robustness)
+
+#### Key Characteristics:
+
+* Differential signaling (noise-resistant)
+* Built-in arbitration
+* Multi-node support
+* Well-suited for hot-plug systems
+
+---
+
+### 5.2 RS-485 (Simpler alternative)
+
+#### Advantages:
+
+* Lower hardware complexity
+* No external controller required
+* Suitable for short-distance modular setups
+
+#### Tradeoff:
+
+* Requires custom protocol
+* No built-in arbitration
+
+---
+
+## 6. CAN Bus Implementation with nRF52840
+
+### 6.1 Important Constraint
+
+The nRF52840 does **not include a CAN controller**.
+
+Therefore, each node requires:
+
+1. External CAN controller (SPI-based)
+2. CAN transceiver (physical layer)
+
+---
+
+### 6.2 Required Components
+
+#### CAN Controller (SPI)
+
+* MCP2515 (common, low cost)
+* MCP2517FD (modern, supports CAN FD)
+
+#### CAN Transceiver
+
+* MCP2551
+* TJA1050
+* SN65HVD230
+
+---
+
+### 6.3 System Stack
+
+Each node (master or module):
+
+nRF52840
+→ SPI
+→ CAN Controller (e.g., MCP2515)
+→ CAN Transceiver
+→ CAN Bus (CAN_H / CAN_L)
+
+---
+
+### 6.4 Wiring Overview
+
+#### nRF → CAN Controller
+
+* SPI (SCK, MOSI, MISO)
+* CS (chip select)
+* INT (interrupt line — required)
+
+#### Controller → Transceiver
+
+* TXCAN
+* RXCAN
+
+#### Transceiver → Bus
+
+* CAN_H
+* CAN_L
+
+---
+
+### 6.5 Firmware Considerations
+
+Recommended stack:
+
+* Zephyr RTOS
+
+Benefits:
+
+* Built-in CAN driver support (including MCP2515)
+* Message queues
+* Interrupt handling
+* BLE + USB integration
+
+---
+
+## 7. Electrical Design Considerations
+
+### 7.1 Hot-Plug Support
+
+Magnetic connectors require:
+
+* Ground-first contact
+* Controlled power sequencing
+* Inrush current limiting
+* ESD protection (TVS diodes)
+
+---
+
+### 7.2 CAN Bus Requirements
+
+* 120Ω termination resistors at both ends
+* Optional split termination for noise reduction
+* Proper grounding strategy
+
+---
+
+### 7.3 Bus Speed
+
+Recommended:
+
+* 125 kbps or 250 kbps
+
+This is more than sufficient for input data and improves reliability.
+
+---
+
+## 8. System Behavior
+
+### 8.1 Module Connection Sequence
+
+1. Physical connection established
+2. Power stabilizes
+3. Module boots
+4. Module sends identification message
+5. Master registers module
+
+---
+
+### 8.2 Runtime Operation
+
+* Modules send input events
+* Master aggregates events
+* Master generates USB/BLE HID reports
+
+---
+
+## 9. Alternative Approach (Simplification)
+
+If CAN complexity is undesirable:
+
+### Use RS-485 instead
+
+Advantages:
+
+* No external CAN controller required
+* Simpler hardware
+* Lower cost
+
+Architecture:
+
+* nRF52840 UART → RS-485 transceiver → bus
+
+This is recommended for early prototyping.
+
+---
+
+## 10. Final Recommendations
+
+### Best Overall Setup
+
+* **Master:**
+
+  * nRF52840 (nice!nano or Feather)
+  * USB + BLE HID
+  * CAN or RS-485 interface
+
+* **Modules:**
+
+  * XIAO nRF52840
+  * Event-based communication
+
+* **Bus:**
+
+  * Start with RS-485
+  * Upgrade to CAN if needed
+
+---
+
+### Key Design Principles
+
+* Keep system **centralized**
+* Use **event-driven communication**
+* Prioritize **USB reliability**, add BLE later
+* Avoid unnecessary multi-master complexity
+
+---
+
+## 11. Next Steps
+
+* Define communication protocol (message format)
+* Design magnetic connector pinout
+* Build prototype with RS-485 or CAN
+* Integrate firmware (ZMK or Zephyr-based)
+
+---
+
+This architecture balances performance, scalability, and implementation complexity, while leaving room for future expansion such as wireless modules or advanced input devices.
